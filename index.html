@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate CricManager - Immersive Stadium Edition (V16.2)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+        /* --- GLOBAL & CUSTOM SCROLLBAR --- */
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: rgba(2, 6, 23, 0.9); }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, #3b82f6, #8b5cf6); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: linear-gradient(to bottom, #60a5fa, #a78bfa); }
+
+        body {
+            font-family: 'Outfit', sans-serif; margin: 0; color: #f8fafc; min-height: 100vh; overflow-x: hidden;
+            background: linear-gradient(135deg, rgba(2, 6, 23, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%), 
+                        url('https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80') center center / cover no-repeat;
+            background-attachment: fixed;
+            animation: panBackground 60s linear infinite alternate;
+        }
+
+        @keyframes panBackground {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        /* --- TOAST NOTIFICATIONS --- */
+        #toastBox { position: fixed; top: 80px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 15px; }
+        .toast {
+            background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(20px); border-left: 4px solid #3b82f6;
+            color: #fff; padding: 16px 24px; border-radius: 12px; font-family: 'Outfit', sans-serif; font-weight: 500;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.1);
+            transform: translateX(120%); opacity: 0;
+            animation: slideInToast 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .toast.error { border-left-color: #ef4444; box-shadow: 0 15px 35px rgba(239,68,68,0.2), inset 0 0 0 1px rgba(255,255,255,0.1); }
+        .toast.warning { border-left-color: #f59e0b; box-shadow: 0 15px 35px rgba(245,158,11,0.2), inset 0 0 0 1px rgba(255,255,255,0.1); }
+        .toast.fade-out { animation: fadeOutToast 0.4s ease forwards; }
+        @keyframes slideInToast { to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOutToast { to { transform: translateX(120%); opacity: 0; } }
+
+        /* --- GLOWING SPONSOR TICKER --- */
+        .sponsor-ticker-wrap {
+            background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(10px); width: 100%; overflow: hidden; 
+            border-bottom: 1px solid rgba(59, 130, 246, 0.5); padding: 10px 0;
+            font-family: 'Montserrat', sans-serif; font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 2px;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.15);
+        }
+        .sponsor-ticker { display: inline-block; white-space: nowrap; animation: ticker 25s linear infinite; }
+        @keyframes ticker { 0% { transform: translate3d(100vw, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
+        .sponsor-item { margin: 0 50px; }
+        .highlight-brand { color: #f59e0b; font-weight: 900; text-shadow: 0 0 15px rgba(245, 158, 11, 0.6); }
+
+        /* --- FLOATING GLASS NAVIGATION --- */
+        nav {
+            background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); 
+            padding: 15px 40px; display: flex; justify-content: space-between;
+            align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); flex-wrap: wrap; gap: 20px;
+            position: sticky; top: 0; z-index: 1000; border-bottom: 2px solid rgba(59, 130, 246, 0.8);
+        }
+        nav h2 { margin: 0; font-family: 'Montserrat', sans-serif; font-weight: 900; color: #ffffff; display: flex; align-items: center; gap: 15px; font-size: 1.5rem; text-shadow: 0 0 20px rgba(59,130,246,0.5);}
+        
+        .cloud-badge {
+            font-size: 0.65rem; background: rgba(59, 130, 246, 0.15); border: 1px solid #3b82f6;
+            padding: 5px 12px; border-radius: 30px; font-family: 'Outfit', sans-serif; font-weight: 700;
+            color: #60a5fa; letter-spacing: 1.5px; transition: all 0.3s ease; text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+        .syncing { background: #f59e0b; color: #000; border-color: #f59e0b; box-shadow: 0 0 20px rgba(245, 158, 11, 0.8); animation: pulseSync 0.8s infinite; }
+        @keyframes pulseSync { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* --- MOBILE HAMBURGER MENU --- */
+        .hamburger {
+            display: none; flex-direction: column; gap: 6px; cursor: pointer; z-index: 1001; padding: 5px;
+        }
+        .hamburger span {
+            width: 28px; height: 3px; background-color: #fff; border-radius: 5px; transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(59,130,246,0.5);
+        }
+
+        .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+        .nav-links button {
+            background: transparent; border: 1px solid transparent; color: #cbd5e1;
+            font-size: 1rem; font-family: 'Outfit', sans-serif; font-weight: 600; padding: 10px 22px;
+            border-radius: 30px; cursor: pointer; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative; overflow: hidden;
+        }
+        .nav-links button::before {
+            content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0;
+            background: rgba(59, 130, 246, 0.2); border-radius: 50%; transform: translate(-50%, -50%); transition: width 0.4s ease, height 0.4s ease; z-index: -1;
+        }
+        .nav-links button:hover::before { width: 150%; height: 150%; }
+        .nav-links button:hover { color: #fff; transform: translateY(-3px); }
+        .nav-links button.active { background: rgba(59, 130, 246, 0.25); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.6); box-shadow: 0 0 15px rgba(59,130,246,0.2); }
+        
+        .live-btn { color: #f87171 !important; text-shadow: 0 0 10px rgba(239,68,68,0.5); animation: pulseLive 2s infinite; }
+        @keyframes pulseLive { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* --- MOBILE MEDIA QUERIES --- */
+        @media (max-width: 850px) {
+            nav { padding: 15px 20px; }
+            nav h2 { font-size: 1.2rem; gap: 10px; }
+            .hamburger { display: flex; }
+            .nav-links {
+                position: absolute; top: 100%; left: 0; width: 100%;
+                background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+                flex-direction: column; align-items: center; padding: 25px 0; gap: 15px;
+                border-bottom: 2px solid rgba(59, 130, 246, 0.8); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+                transform: translateY(-20px); opacity: 0; pointer-events: none;
+                transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-sizing: border-box;
+            }
+            .nav-links.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+            .nav-links button { width: 85%; padding: 15px; font-size: 1.1rem; border: 1px solid rgba(255,255,255,0.05); }
+            .hamburger.active span:nth-child(1) { transform: translateY(9px) rotate(45deg); }
+            .hamburger.active span:nth-child(2) { opacity: 0; }
+            .hamburger.active span:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
+            .stat-value { font-size: 3rem !important; }
+        }
+
+        /* --- LAYOUT & FROSTED CARDS --- */
+        .container { max-width: 1150px; margin: 40px auto; padding: 0 20px; }
+        .page { display: none; }
+        .page.active-page { display: block; animation: pageGlideIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        @keyframes pageGlideIn {
+            0% { opacity: 0; transform: translateY(40px) scale(0.95); filter: blur(5px); }
+            100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+
+        .card { 
+            background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 40px; 
+            border-radius: 24px; border: 1px solid rgba(255,255,255,0.08); 
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255,255,255,0.05); 
+            margin-bottom: 30px; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+        }
+        .card:hover { transform: translateY(-8px); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), 0 0 20px rgba(59,130,246,0.1), inset 0 0 0 1px rgba(255,255,255,0.1); }
+        
+        h2 { font-family: 'Montserrat', sans-serif; font-weight: 800; border-left: 6px solid #3b82f6; padding-left: 18px; margin-top: 0; margin-bottom: 30px; color: #fff; font-size: 1.6rem; text-transform: uppercase; letter-spacing: 1px; display: inline-block;}
+        h3 { font-family: 'Montserrat', sans-serif; font-weight: 700;}
+
+        /* --- IMMERSIVE INPUTS --- */
+        input, select {
+            width: 100%; padding: 16px 20px; margin: 10px 0 25px 0; background: rgba(2, 6, 23, 0.7); 
+            border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 14px; font-size: 1.1rem; 
+            font-family: 'Outfit', sans-serif; font-weight: 500; box-sizing: border-box; transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+        }
+        input:focus, select:focus { outline: none; border-color: #3b82f6; background: rgba(15, 23, 42, 0.95); box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2), inset 0 2px 4px rgba(0,0,0,0.5); transform: translateY(-2px); }
+        
+        /* --- LIQUID BUTTONS --- */
+        .btn-primary { 
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #60a5fa 100%); background-size: 200% 200%; color: #fff; border: none; padding: 16px 32px; border-radius: 14px; cursor: pointer; font-size: 1.15rem; font-family: 'Montserrat', sans-serif; font-weight: 800; width: 100%; text-transform: uppercase; letter-spacing: 1.5px; transition: all 0.4s ease; box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+        }
+        .btn-primary:hover { background-position: 100% 0; transform: translateY(-4px) scale(1.01); box-shadow: 0 15px 30px rgba(37, 99, 235, 0.5); }
+        .btn-primary:active { transform: scale(0.96); }
+
+        .btn-secondary { background: rgba(255, 255, 255, 0.05); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); padding: 14px 28px; border-radius: 14px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 700; text-transform: uppercase; font-size: 0.95rem; transition: all 0.3s ease; backdrop-filter: blur(10px); }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); color: #fff; transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.4); border-color: rgba(255,255,255,0.3); }
+        
+        .btn-delete { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 10px; color: #f87171; cursor: pointer; font-size: 1.1rem; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); padding: 8px 12px; margin-left: 10px; display: flex; align-items: center; justify-content: center;}
+        .btn-delete:hover { background: #ef4444; color: white; transform: scale(1.15) rotate(8deg); box-shadow: 0 8px 20px rgba(239, 68, 68, 0.5); }
+
+        /* --- STADIUM ROSTER GRID --- */
+        .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
+        .squad-card { background: rgba(2, 6, 23, 0.5); border-top: 5px solid #3b82f6; border-radius: 20px; padding: 25px; border: 1px solid rgba(255,255,255,0.05); border-top-width: 5px; transition: all 0.4s ease; box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
+        .squad-card:hover { transform: translateY(-6px); background: rgba(2, 6, 23, 0.7); box-shadow: 0 15px 35px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(59,130,246,0.3); }
+        .player-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 15px; border-bottom: 1px dashed rgba(255,255,255,0.1); transition: all 0.3s; border-radius: 10px; margin-bottom: 4px;}
+        .player-row:hover { background: rgba(255,255,255,0.05); transform: translateX(8px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .player-row:last-child { border-bottom: none; }
+        .role-badge { font-size: 0.75rem; color: #fff; padding: 5px 14px; border-radius: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+
+        /* --- NEON TABLES & FIXTURES --- */
+        table { width: 100%; border-collapse: separate; border-spacing: 0 10px; margin-top: 15px; font-size: 1.15rem; }
+        th { color: #94a3b8; font-family: 'Outfit', sans-serif; font-weight: 700; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1.5px; padding: 12px 20px; }
+        td { padding: 18px 20px; background: rgba(2, 6, 23, 0.6); border-top: 1px solid rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.03); transition: all 0.3s; backdrop-filter: blur(5px); }
+        tr:hover td { background: rgba(30, 41, 59, 0.9); transform: scale(1.01); }
+        td:first-child { border-left: 1px solid rgba(255,255,255,0.03); border-top-left-radius: 14px; border-bottom-left-radius: 14px; }
+        td:last-child { border-right: 1px solid rgba(255,255,255,0.03); border-top-right-radius: 14px; border-bottom-right-radius: 14px; }
+        
+        .rank-1 td { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); box-shadow: inset 0 0 15px rgba(245,158,11,0.1); }
+        .rank-1 tr:hover td { background: rgba(245, 158, 11, 0.25); }
+        .rank-1 td:first-child { color: #f59e0b; font-weight: 800; font-size: 1.4rem; text-shadow: 0 0 15px rgba(245, 158, 11, 0.8); }
+        
+        .fixture-row { display: flex; justify-content: space-between; align-items: center; background: rgba(2, 6, 23, 0.6); padding: 20px 25px; margin-bottom: 15px; border-radius: 16px; border-left: 6px solid #3b82f6; border: 1px solid rgba(255,255,255,0.05); border-left-width: 6px; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); backdrop-filter: blur(10px); flex-wrap: wrap; gap: 15px;}
+        .fixture-row:hover { transform: scale(1.02); background: rgba(30, 41, 59, 0.9); box-shadow: 0 15px 30px rgba(0,0,0,0.5), 0 0 20px rgba(59,130,246,0.15); }
+        .match-control { flex: 1; min-width: 200px; }
+        
+        .video-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 20px; border: 2px solid rgba(255,255,255,0.1); box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(239,68,68,0.2); }
+        .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        
+        .cap-orange { color: #f59e0b; font-weight: 800; text-shadow: 0 0 15px rgba(245, 158, 11, 0.6); }
+        .cap-purple { color: #8b5cf6; font-weight: 800; text-shadow: 0 0 15px rgba(139, 92, 246, 0.6); }
+        
+        /* --- STATS PROFILE BOXES --- */
+        .profile-box { background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(59, 130, 246, 0.4); border-radius: 20px; padding: 30px; margin-top: 25px; display: none; animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; box-shadow: inset 0 0 30px rgba(0,0,0,0.5); }
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 15px; margin-top: 25px; }
+        .stat-item { background: rgba(30, 41, 59, 0.9); padding: 20px 10px; border-radius: 16px; text-align: center; border-bottom: 4px solid #3b82f6; transition: all 0.3s ease; box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .stat-item:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0,0,0,0.5), 0 0 15px rgba(59,130,246,0.3); }
+        .stat-value { font-size: 2.5rem; font-family: 'Montserrat', sans-serif; font-weight: 900; color: #f8fafc; margin: 10px 0 0 0; text-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+        .stat-label { font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; font-weight: 700; letter-spacing: 1.5px; }
+        
+        .chart-container { max-width: 300px; margin: 30px auto; position: relative; z-index: 10; }
+        .bar-container { max-width: 100%; height: 300px; margin: 30px auto; position: relative; z-index: 10; }
+        
+        @media (max-width: 600px) {
+            .card { padding: 25px; }
+            .stat-value { font-size: 2rem; }
+            h2 { font-size: 1.3rem; }
+            .fixture-row { flex-direction: column; align-items: flex-start; }
+            .match-control { width: 100%; margin-top: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toastBox"></div>
+
+    <div class="sponsor-ticker-wrap">
+        <div class="sponsor-ticker">
+            <span class="sponsor-item">🏆 Official Global League Platform</span>
+            <span class="sponsor-item">Nutrition & Wellness partner <span class="highlight-brand">Orgreenik</span></span>
+            <span class="sponsor-item">Logistics powered by <span class="highlight-brand">Techne Association</span></span>
+            <span class="sponsor-item">Official Gear supplier <span class="highlight-brand">Gear Up</span></span>
+        </div>
+    </div>
+
+    <nav>
+        <h2>🏏 CricManager <span id="cloudStatus" class="cloud-badge">🟢 LIVE CLOUD</span></h2>
+        
+        <div class="hamburger" onclick="toggleMenu()">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <div class="nav-links">
+            <button onclick="navigate('dashboard')" id="nav-dashboard" class="active">HQ</button>
+            <button onclick="navigate('live')" id="nav-live" class="live-btn">Live 🔴</button>
+            <button onclick="navigate('teams')" id="nav-teams">Franchises</button>
+            <button onclick="navigate('players')" id="nav-players">Draft</button>
+            <button onclick="navigate('fixtures')" id="nav-fixtures">Schedule</button>
+            <button onclick="navigate('points')" id="nav-points">Standings</button>
+            <button onclick="navigate('playoffs')" id="nav-playoffs">Playoffs</button>
+            <button onclick="navigate('glory')" id="nav-glory">Hall of Fame</button>
+            <button onclick="navigate('statshub')" id="nav-statshub" style="color: #f59e0b; border-color: rgba(245,158,11,0.4);">Analytics 📊</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <div id="dashboard" class="page active-page">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 30px; padding-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+                    <h2 style="border: none; padding: 0; margin: 0; font-size: 2rem;">Tournament HQ</h2>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button onclick="pullFromCloud()" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid #3b82f6; padding: 12px 24px; border-radius: 14px; cursor: pointer; font-family: 'Outfit'; font-weight: 700; font-size: 0.95rem; transition: all 0.3s; box-shadow: 0 0 15px rgba(59,130,246,0.15);" onmouseover="this.style.background='#3b82f6'; this.style.color='#fff'; this.style.boxShadow='0 0 25px rgba(59,130,246,0.5)';" onmouseout="this.style.background='rgba(59, 130, 246, 0.15)'; this.style.color='#60a5fa'; this.style.boxShadow='0 0 15px rgba(59,130,246,0.15)';">☁️ Force Sync</button>
+                        
+                        <button onclick="factoryReset()" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid #ef4444; padding: 12px 24px; border-radius: 14px; cursor: pointer; font-family: 'Outfit'; font-weight: 700; font-size: 0.95rem; transition: all 0.3s;" onmouseover="this.style.background='#ef4444'; this.style.color='#fff'; this.style.boxShadow='0 0 25px rgba(239,68,68,0.6)';" onmouseout="this.style.background='rgba(239, 68, 68, 0.15)'; this.style.color='#f87171'; this.style.boxShadow='none';">☢️ Database Wipe</button>
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 25px; flex-wrap: wrap;">
+                    <div style="background: rgba(2, 6, 23, 0.6); padding: 40px 30px; border-radius: 24px; text-align: center; border: 1px solid rgba(59, 130, 246, 0.3); flex: 1; min-width:200px; border-bottom: 6px solid #3b82f6; transition: all 0.4s ease; box-shadow: inset 0 0 30px rgba(0,0,0,0.5);" onmouseover="this.style.transform='translateY(-8px)'; this.style.boxShadow='0 20px 40px rgba(0,0,0,0.5), inset 0 0 30px rgba(59,130,246,0.2)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='inset 0 0 30px rgba(0,0,0,0.5)';">
+                        <h3 style="margin:0; color: #94a3b8; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 2px;">Active Franchises</h3>
+                        <h1 style="margin: 15px 0 0 0; font-size: 5rem; font-family: 'Montserrat'; font-weight: 900; text-shadow: 0 0 30px rgba(59,130,246,0.5); color: #fff;" id="stat-teams">0</h1>
+                    </div>
+                    <div style="background: rgba(2, 6, 23, 0.6); padding: 40px 30px; border-radius: 24px; text-align: center; border: 1px solid rgba(245, 158, 11, 0.3); flex: 1; min-width:200px; border-bottom: 6px solid #f59e0b; transition: all 0.4s ease; box-shadow: inset 0 0 30px rgba(0,0,0,0.5);" onmouseover="this.style.transform='translateY(-8px)'; this.style.boxShadow='0 20px 40px rgba(0,0,0,0.5), inset 0 0 30px rgba(245,158,11,0.2)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='inset 0 0 30px rgba(0,0,0,0.5)';">
+                        <h3 style="margin:0; color: #94a3b8; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 2px;">Drafted Players</h3>
+                        <h1 style="margin: 15px 0 0 0; font-size: 5rem; font-family: 'Montserrat'; font-weight: 900; text-shadow: 0 0 30px rgba(245,158,11,0.5); color: #fff;" id="stat-players">0</h1>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="live" class="page">
+            <div class="card">
+                <h2 style="border-left-color: #ef4444; text-shadow: 0 0 20px rgba(239,68,68,0.5);">Live Broadcast Center</h2>
+                <div id="videoWrapper"></div>
+                <hr style="border: 0; border-top: 1px dashed rgba(255,255,255,0.2); margin: 35px 0;">
+                <h3 style="color: #94a3b8; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1.5px; margin-bottom:15px;">Stream Configuration URL</h3>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <input type="text" id="youtubeUrl" placeholder="Paste YouTube Link (e.g. https://youtu.be/...)" style="flex: 1; margin: 0; min-width: 250px;">
+                    <button onclick="updateStream()" class="btn-primary" style="width: auto; background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%); box-shadow: 0 10px 20px rgba(239,68,68,0.3);">Broadcast Live</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="teams" class="page">
+            <div class="card">
+                <h2>Franchise Registration</h2>
+                <form onsubmit="registerTeam(event)">
+                    <label style="color:#94a3b8; font-size: 0.9rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; display:block; letter-spacing: 1px;">Official Team Name</label>
+                    <input type="text" id="teamName" placeholder="e.g. Mumbai Indians" required>
+                    <button type="submit" class="btn-primary">Initialize Franchise</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="players" class="page">
+            <div class="card">
+                <h2>Player Draft Center</h2>
+                <label style="color:#94a3b8; font-size: 0.9rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; display:block; letter-spacing: 1px;">1. Select Franchise</label>
+                <select id="manageTeamSelect" onchange="showPlayerForm()"></select>
+                
+                <div id="addPlayerFormWrapper" style="display: none; margin-top: 30px; padding-top: 30px; border-top: 1px dashed rgba(255,255,255,0.15); animation: fadeIn 0.5s ease;">
+                    <h3 style="margin-top:0; color:#fff; font-size: 1.3rem;">2. Sign Player to <span id="displaySelectedTeam" style="color: #3b82f6; text-shadow: 0 0 10px rgba(59,130,246,0.5);"></span></h3>
+                    <form onsubmit="registerPlayer(event)">
+                        <input type="text" id="playerName" placeholder="Player Full Name" required>
+                        <select id="playerRole" required>
+                            <option value="">Select Primary Role...</option>
+                            <option value="Batsman">🏏 Pure Batsman</option>
+                            <option value="Bowler">⚾ Specialist Bowler</option>
+                            <option value="All-Rounder">⚔️ All-Rounder</option>
+                            <option value="Wicketkeeper">🧤 Wicketkeeper</option>
+                        </select>
+                        <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%); box-shadow: 0 10px 20px rgba(245,158,11,0.3);">Complete Signing</button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Active Rosters & Management</h2>
+                <div class="roster-grid" id="rosterList"></div>
+            </div>
+        </div>
+
+        <div id="fixtures" class="page">
+            <div class="card">
+                <h2>League Schedule</h2>
+                <button onclick="generateFixtures()" class="btn-secondary" style="margin-bottom: 30px; width: 100%; padding: 18px; font-size: 1rem;">Generate Round-Robin Schedule</button>
+                <div id="fixtureList"></div>
+            </div>
+        </div>
+
+        <div id="points" class="page">
+            <div class="card" id="standingsCard">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2 style="border: none; margin: 0; padding: 0;">League Standings</h2>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Pos</th> <th>Club</th> <th>Pld</th> <th>W</th> <th>L</th> <th>Pts</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pointsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <button onclick="shareStandings()" class="btn-secondary" style="width: 100%; padding: 18px; font-size: 1rem; border: 1px solid rgba(59, 130, 246, 0.5); background: rgba(59, 130, 246, 0.15); color: #60a5fa; box-shadow: 0 10px 20px rgba(0,0,0,0.3);">📸 Export Standings Graphic</button>
+        </div>
+
+        <div id="playoffs" class="page">
+            <div class="card">
+                <h2 style="border-left-color: #8b5cf6; text-shadow: 0 0 20px rgba(139,92,246,0.4);">Championship Bracket</h2>
+                <button onclick="generatePlayoffs()" class="btn-primary" style="background: linear-gradient(135deg, #8b5cf6 0%, #5b21b6 100%); margin-bottom: 35px; box-shadow: 0 10px 20px rgba(139,92,246,0.3);">Lock Top 4 & Initialize Playoffs</button>
+                
+                <div id="bracketArea" style="display: none; animation: fadeIn 0.6s ease;">
+                    <div style="display: flex; gap: 25px; flex-wrap: wrap; margin-bottom: 25px;">
+                        <div style="flex: 1; min-width: 250px; background: rgba(2,6,23,0.7); border: 1px solid rgba(255,255,255,0.08); border-top: 5px solid #3b82f6; padding: 30px; border-radius: 20px; text-align: center; box-shadow: inset 0 0 30px rgba(0,0,0,0.5), 0 15px 30px rgba(0,0,0,0.4);">
+                            <h3 style="margin-top:0; color: #94a3b8; font-size: 1rem; text-transform: uppercase; letter-spacing: 2px;">Semi-Final 1</h3>
+                            <h3 id="sf1-teams" style="margin: 20px 0; font-size: 1.4rem;">TBD vs TBD</h3>
+                            <select id="sf1-winner" onchange="updateFinals()" style="background: rgba(15,23,42,0.9);"></select>
+                        </div>
+                        <div style="flex: 1; min-width: 250px; background: rgba(2,6,23,0.7); border: 1px solid rgba(255,255,255,0.08); border-top: 5px solid #3b82f6; padding: 30px; border-radius: 20px; text-align: center; box-shadow: inset 0 0 30px rgba(0,0,0,0.5), 0 15px 30px rgba(0,0,0,0.4);">
+                            <h3 style="margin-top:0; color: #94a3b8; font-size: 1rem; text-transform: uppercase; letter-spacing: 2px;">Semi-Final 2</h3>
+                            <h3 id="sf2-teams" style="margin: 20px 0; font-size: 1.4rem;">TBD vs TBD</h3>
+                            <select id="sf2-winner" onchange="updateFinals()" style="background: rgba(15,23,42,0.9);"></select>
+                        </div>
+                    </div>
+                    <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.4); padding: 45px 20px; border-radius: 24px; text-align: center; box-shadow: inset 0 0 60px rgba(245,158,11,0.1), 0 20px 40px rgba(0,0,0,0.5);">
+                        <h3 style="margin-top:0; color: #f59e0b; letter-spacing: 3px; font-size: 1.2rem;">🏆 GRAND FINAL</h3>
+                        <h2 id="final-teams" style="border: none; padding: 0; margin: 25px 0; font-size: clamp(2rem, 5vw, 3rem); text-shadow: 0 0 30px rgba(245,158,11,0.5);">TBD vs TBD</h2>
+                        <select id="final-winner" onchange="declareChampion()" style="max-width: 400px; margin: 0 auto; display: block; border-color: #f59e0b; background: rgba(2,6,23,0.9); font-size: 1.2rem;"></select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="glory" class="page">
+            <div class="card">
+                <h2>Match Logger</h2>
+                <form onsubmit="updatePlayerStats(event)">
+                    <label style="color:#94a3b8; font-size: 0.9rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; display:block; letter-spacing: 1px;">Select Player to Update</label>
+                    <select id="statPlayerSelect" required></select>
+                    
+                    <div style="display: flex; gap: 25px; margin-bottom: 30px; margin-top: 20px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width:200px; background: rgba(2,6,23,0.6); padding: 25px; border-radius: 20px; border: 1px solid rgba(245,158,11,0.3); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: inset 0 0 20px rgba(0,0,0,0.5);" onfocusin="this.style.transform='translateY(-8px)'; this.style.boxShadow='0 15px 30px rgba(245,158,11,0.1), inset 0 0 20px rgba(0,0,0,0.5)';" onfocusout="this.style.transform='translateY(0)'; this.style.boxShadow='inset 0 0 20px rgba(0,0,0,0.5)';">
+                            <label style="color:#f59e0b; font-size: 0.95rem; font-weight: 800; text-transform: uppercase; display:block; margin-bottom: 15px; text-align:center; letter-spacing: 1px;">Runs Scored</label>
+                            <input type="number" id="statRuns" placeholder="0" required style="margin: 0; border: none; background: rgba(255,255,255,0.05); font-size: 2.5rem; font-family: 'Montserrat'; font-weight: 900; text-align: center; border-radius: 12px; padding: 20px;">
+                        </div>
+                        <div style="flex: 1; min-width:200px; background: rgba(2,6,23,0.6); padding: 25px; border-radius: 20px; border: 1px solid rgba(139,92,246,0.3); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: inset 0 0 20px rgba(0,0,0,0.5);" onfocusin="this.style.transform='translateY(-8px)'; this.style.boxShadow='0 15px 30px rgba(139,92,246,0.1), inset 0 0 20px rgba(0,0,0,0.5)';" onfocusout="this.style.transform='translateY(0)'; this.style.boxShadow='inset 0 0 20px rgba(0,0,0,0.5)';">
+                            <label style="color:#8b5cf6; font-size: 0.95rem; font-weight: 800; text-transform: uppercase; display:block; margin-bottom: 15px; text-align:center; letter-spacing: 1px;">Wickets Taken</label>
+                            <input type="number" id="statWickets" placeholder="0" required style="margin: 0; border: none; background: rgba(255,255,255,0.05); font-size: 2.5rem; font-family: 'Montserrat'; font-weight: 900; text-align: center; border-radius: 12px; padding: 20px;">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary" style="padding: 18px; font-size: 1.2rem;">Save Match Data</button>
+                </form>
+            </div>
+            <div style="display: flex; gap: 25px; flex-wrap: wrap;">
+                <div class="card" style="flex: 1; min-width: 300px; border-top: 5px solid #f59e0b; box-shadow: inset 0 0 30px rgba(0,0,0,0.4);">
+                    <h2 class="cap-orange" style="border: none; padding: 0;">🟠 Leading Run Scorers</h2>
+                    <div id="topBatsmen"></div>
+                </div>
+                <div class="card" style="flex: 1; min-width: 300px; border-top: 5px solid #8b5cf6; box-shadow: inset 0 0 30px rgba(0,0,0,0.4);">
+                    <h2 class="cap-purple" style="border: none; padding: 0;">🟣 Leading Wicket Takers</h2>
+                    <div id="topBowlers"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="statshub" class="page">
+            <div style="display: flex; gap: 25px; flex-wrap: wrap;">
+                
+                <div class="card" style="flex: 1; min-width: 320px;">
+                    <h2>Team Insights</h2>
+                    <select id="searchTeamSelect" onchange="renderTeamProfile()"></select>
+                    
+                    <div id="teamProfileBox" class="profile-box">
+                        <h1 id="profileTeamName" style="margin-top:0; font-family: 'Montserrat'; font-size: 2.2rem; color:#3b82f6; text-shadow: 0 0 20px rgba(59,130,246,0.4);">Team Name</h1>
+                        
+                        <div class="chart-container">
+                            <canvas id="teamPieChart"></canvas>
+                        </div>
+
+                        <div class="stat-grid">
+                            <div class="stat-item"><div class="stat-label">Pld</div><div class="stat-value" id="profileTeamM" style="color:#fff;">0</div></div>
+                            <div class="stat-item"><div class="stat-label">W</div><div class="stat-value" id="profileTeamW" style="color:#3b82f6;">0</div></div>
+                            <div class="stat-item"><div class="stat-label">L</div><div class="stat-value" id="profileTeamL" style="color:#ef4444;">0</div></div>
+                            <div class="stat-item"><div class="stat-label">Pts</div><div class="stat-value" id="profileTeamPts" style="color:#f59e0b;">0</div></div>
+                        </div>
+                        <h3 style="border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; margin-top: 35px; font-size: 1rem; text-transform: uppercase; color: #94a3b8; letter-spacing: 1px;">Registered Squad</h3>
+                        <div id="profileTeamRoster" style="font-size: 1.1rem; line-height: 1.9;"></div>
+                    </div>
+                </div>
+
+                <div class="card" style="flex: 1; min-width: 320px;">
+                    <h2>Player Analytics</h2>
+                    <select id="searchPlayerSelect" onchange="renderPlayerProfile()"></select>
+                    
+                    <div id="playerProfileBox" class="profile-box" style="border-color: rgba(245,158,11,0.4);">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <h1 id="profilePlayerName" style="margin-top:0; font-family: 'Montserrat'; font-size: 2.2rem; color:#f59e0b; text-shadow: 0 0 20px rgba(245,158,11,0.4);">Player Name</h1>
+                                <p style="margin:5px 0 0 0; font-size: 1.2rem; color: #cbd5e1; font-weight: 600;"><span id="profilePlayerTeam">Team</span></p>
+                            </div>
+                            <span id="profilePlayerRole" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color:#fff; padding:8px 18px; border-radius:30px; font-weight:700; font-size:0.85rem; text-transform: uppercase; box-shadow: 0 10px 20px rgba(0,0,0,0.3); backdrop-filter: blur(5px);">Role</span>
+                        </div>
+
+                        <div class="bar-container">
+                            <canvas id="playerBarChart"></canvas>
+                        </div>
+                        
+                        <div class="stat-grid">
+                            <div class="stat-item" style="border-bottom-color: #f59e0b;"><div class="stat-label">Career Runs</div><div class="stat-value cap-orange" id="profilePlayerRuns">0</div></div>
+                            <div class="stat-item" style="border-bottom-color: #8b5cf6;"><div class="stat-label">Career Wickets</div><div class="stat-value cap-purple" id="profilePlayerWickets">0</div></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- MOBILE MENU TOGGLE ---
+        function toggleMenu() {
+            document.querySelector('.nav-links').classList.toggle('open');
+            document.querySelector('.hamburger').classList.toggle('active');
+        }
+
+        // --- TOAST ENGINE ---
+        function showToast(message, type = 'success') {
+            const toastBox = document.getElementById('toastBox');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            let icon = '⚡'; 
+            if(type === 'error') icon = '💥';
+            if(type === 'warning') icon = '⚠️';
+            
+            toast.innerHTML = `<span style="margin-right:12px; font-size:1.2rem;">${icon}</span> ${message}`;
+            toastBox.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('fade-out');
+                setTimeout(() => toast.remove(), 400); 
+            }, 3500);
+        }
+
+        let teamChartInstance = null;
+        let playerChartInstance = null;
+
+        const TEAM_API = "https://sheetdb.io/api/v1/zhnsqbbs5tg0o";
+        const PLAYER_API = "https://sheetdb.io/api/v1/zhnsqbbs5tg0o?sheet=Players";
+
+        function indicateSync(isSyncing) {
+            const badge = document.getElementById('cloudStatus');
+            if(isSyncing) {
+                badge.innerText = "⏳ SYNCING...";
+                badge.classList.add('syncing');
+            } else {
+                setTimeout(() => { badge.innerText = "🟢 LIVE CLOUD"; badge.classList.remove('syncing'); }, 500); 
+            }
+        }
+
+        function navigate(pageId) {
+            // Close mobile menu on navigate
+            document.querySelector('.nav-links').classList.remove('open');
+            document.querySelector('.hamburger').classList.remove('active');
+
+            document.querySelectorAll('.page').forEach(page => { page.classList.remove('active-page'); });
+            document.querySelectorAll('.nav-links button').forEach(btn => btn.classList.remove('active'));
+            
+            const targetPage = document.getElementById(pageId);
+            void targetPage.offsetWidth; 
+            targetPage.classList.add('active-page');
+            
+            document.getElementById('nav-' + pageId).classList.add('active');
+            updateUI(); 
+            window.scrollTo({ top: 0, behavior: 'smooth' }); 
+        }
+
+        async function factoryReset() {
+            if(confirm("🚨 DANGER: This will PERMANENTLY WIPE ALL DATA from both your Website AND your Google Sheets. This cannot be undone. Are you absolutely sure?")) {
+                indicateSync(true);
+                try {
+                    await fetch(`${TEAM_API}/all`, { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+                    await fetch(`${TEAM_API}/all?sheet=Players`, { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+                    localStorage.clear();
+                    alert("✅ Master Wipe Complete! The stadium is empty.");
+                    location.reload(); 
+                } catch (error) {
+                    console.error(error);
+                    showToast("Cloud Sync Error: Failed to wipe Google Sheets.", "error");
+                    indicateSync(false);
+                }
+            }
+        }
+
+        async function pullFromCloud() {
+            indicateSync(true);
+            try {
+                const tRes = await fetch(TEAM_API);
+                const pRes = await fetch(PLAYER_API);
+                const tData = await tRes.json();
+                const pData = await pRes.json();
+
+                teams = [];
+                if(tData && tData.length > 0 && !tData.error) {
+                    tData.forEach(t => { if(t.name && t.name.trim() !== "" && !teams.includes(t.name)) teams.push(t.name); });
+                }
+
+                players = [];
+                if(pData && pData.length > 0 && !pData.error) {
+                    pData.forEach(p => {
+                        if(p.name && p.name.trim() !== "") {
+                            players.push({
+                                name: p.name, team: p.team || 'Unknown', role: p.role || 'Player',
+                                runs: parseInt(p.runs) || 0, wickets: parseInt(p.wickets) || 0
+                            });
+                        }
+                    });
+                }
+
+                localStorage.setItem('cricTeamsFINAL', JSON.stringify(teams));
+                localStorage.setItem('cricPlayersFINAL', JSON.stringify(players));
+
+                updateUI();
+                showToast(`Cloud Sync Complete: ${teams.length} Franchises & ${players.length} Players loaded!`, 'success');
+            } catch (error) {
+                console.error(error);
+                showToast("Data Sync Error. Check Google Sheets connection.", "error");
+            }
+            indicateSync(false);
+        }
+
+        async function deletePlayer(pName) {
+            if(!confirm(`⚠️ Revoke contract for ${pName}?`)) return;
+            indicateSync(true);
+            try {
+                await fetch(`${TEAM_API}/name/${encodeURIComponent(pName.trim())}?sheet=Players`, { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+                players = players.filter(p => p.name !== pName);
+                localStorage.setItem('cricPlayersFINAL', JSON.stringify(players));
+                updateUI();
+                showToast(`${pName} contract terminated.`, "warning");
+            } catch (error) {
+                console.error(error);
+                showToast("Could not remove player from Cloud.", "error");
+            }
+            indicateSync(false);
+        }
+
+        async function deleteTeam(tName) {
+            if(!confirm(`🚨 DISSOLVE FRANCHISE "${tName}" AND ALL PLAYERS?`)) return;
+            indicateSync(true);
+            try {
+                await fetch(`${TEAM_API}/name/${encodeURIComponent(tName.trim())}`, { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+                await fetch(`${TEAM_API}/team/${encodeURIComponent(tName.trim())}?sheet=Players`, { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+
+                teams = teams.filter(t => t !== tName);
+                localStorage.setItem('cricTeamsFINAL', JSON.stringify(teams));
+                players = players.filter(p => p.team !== tName);
+                localStorage.setItem('cricPlayersFINAL', JSON.stringify(players));
+                fixtures = fixtures.filter(f => f.t1 !== tName && f.t2 !== tName);
+                localStorage.setItem('cricFixturesFINAL', JSON.stringify(fixtures));
+
+                updateUI();
+                showToast(`Franchise ${tName} dissolved.`, "warning");
+            } catch (error) {
+                console.error(error);
+                showToast("Cloud Error: Could not dissolve franchise.", "error");
+            }
+            indicateSync(false);
+        }
+
+        let teams = JSON.parse(localStorage.getItem('cricTeamsFINAL')) || [];
+        let players = JSON.parse(localStorage.getItem('cricPlayersFINAL')) || [];
+        let fixtures = JSON.parse(localStorage.getItem('cricFixturesFINAL')) || [];
+        let playoffData = JSON.parse(localStorage.getItem('cricPlayoffsFINAL')) || { active: false, sf1: [], sf2: [], finalists: [] };
+        let liveStreamId = localStorage.getItem('cricStreamFINAL') || '';
+
+        window.onload = function() {
+            if(teams.length === 0 && players.length === 0) { pullFromCloud(); }
+        };
+
+        function updateStream() {
+            let input = document.getElementById('youtubeUrl').value.trim();
+            if (!input) return;
+            let vidId = input;
+            if(input.includes('v=')) vidId = input.split('v=')[1].substring(0, 11);
+            else if(input.includes('youtu.be/')) vidId = input.split('youtu.be/')[1].substring(0, 11);
+            else if(input.includes('/live/')) vidId = input.split('/live/')[1].substring(0, 11);
+
+            liveStreamId = vidId;
+            localStorage.setItem('cricStreamFINAL', liveStreamId);
+            document.getElementById('youtubeUrl').value = '';
+            updateUI();
+            showToast("Broadcast stream live!");
+        }
+
+        function registerTeam(event) {
+            event.preventDefault(); 
+            const tName = document.getElementById('teamName').value.trim();
+            if (!teams.includes(tName)) {
+                teams.push(tName);
+                localStorage.setItem('cricTeamsFINAL', JSON.stringify(teams));
+                event.target.reset();
+                updateUI();
+                showToast(`Franchise '${tName}' founded.`, 'success');
+
+                indicateSync(true);
+                fetch(TEAM_API, {
+                    method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: [{ id: Date.now().toString().slice(-6), name: tName, matches: 0, won: 0, points: 0 }] })
+                }).then(res => res.json()).then(() => indicateSync(false)).catch(err => indicateSync(false));
+            } else { showToast("Franchise name already taken!", "error"); }
+        }
+
+        function showPlayerForm() {
+            const selectedTeam = document.getElementById('manageTeamSelect').value;
+            const wrapper = document.getElementById('addPlayerFormWrapper');
+            if(selectedTeam) {
+                document.getElementById('displaySelectedTeam').innerText = selectedTeam;
+                wrapper.style.display = 'block';
+            } else { wrapper.style.display = 'none'; }
+        }
+
+        function registerPlayer(event) {
+            event.preventDefault();
+            const pName = document.getElementById('playerName').value.trim();
+            const pTeam = document.getElementById('manageTeamSelect').value; 
+            const pRole = document.getElementById('playerRole').value;       
+
+            players.push({ name: pName, team: pTeam, role: pRole, runs: 0, wickets: 0 });
+            localStorage.setItem('cricPlayersFINAL', JSON.stringify(players));
+            document.getElementById('playerName').value = ''; 
+            document.getElementById('playerRole').value = ''; 
+            updateUI();
+            showToast(`${pName} drafted to ${pTeam}.`, 'success');
+
+            indicateSync(true);
+            fetch(PLAYER_API, {
+                method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ data: [{ name: pName, team: pTeam, role: pRole, runs: 0, wickets: 0 }] })
+            }).then(res => res.json()).then(() => indicateSync(false)).catch(err => indicateSync(false));
+        }
+
+        let leaderboard = [];
+        function recalculatePoints() {
+            leaderboard = teams.map(name => ({ name: name, played: 0, won: 0, lost: 0, points: 0 }));
+            fixtures.forEach(match => {
+                let team1 = leaderboard.find(t => t.name === match.t1);
+                let team2 = leaderboard.find(t => t.name === match.t2);
+                if (match.status !== 'pending' && team1 && team2) {
+                    team1.played++; team2.played++;
+                    if (match.status === 't1_won') { team1.won++; team1.points += 2; team2.lost++; }
+                    else if (match.status === 't2_won') { team2.won++; team2.points += 2; team1.lost++; }
+                }
+            });
+            leaderboard.sort((a, b) => b.points - a.points);
+        }
+
+        function generateFixtures() {
+            if (teams.length < 2) return showToast("Require 2+ franchises for a schedule.", "error");
+            fixtures = []; let matchId = 0;
+            for (let i = 0; i < teams.length; i++) {
+                for (let j = i + 1; j < teams.length; j++) {
+                    fixtures.push({ id: matchId++, t1: teams[i], t2: teams[j], status: 'pending' });
+                }
+            }
+            localStorage.setItem('cricFixturesFINAL', JSON.stringify(fixtures));
+            updateUI();
+            showToast("Official Schedule Generated!");
+        }
+
+        function updateMatch(matchId, result) {
+            const match = fixtures.find(f => f.id === matchId);
+            if (match) { 
+                match.status = result; 
+                localStorage.setItem('cricFixturesFINAL', JSON.stringify(fixtures)); 
+                updateUI(); 
+                
+                indicateSync(true);
+                let affected1 = leaderboard.find(t => t.name === match.t1);
+                let affected2 = leaderboard.find(t => t.name === match.t2);
+                
+                fetch(`${TEAM_API}/name/${encodeURIComponent(affected1.name)}`, {
+                    method: 'PATCH', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: { matches: affected1.played, won: affected1.won, points: affected1.points } })
+                }).then(() => {
+                    return fetch(`${TEAM_API}/name/${encodeURIComponent(affected2.name)}`, {
+                        method: 'PATCH', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data: { matches: affected2.played, won: affected2.won, points: affected2.points } })
+                    });
+                }).then(() => indicateSync(false)).catch(err => indicateSync(false));
+            }
+        }
+
+        function updatePlayerStats(event) {
+            event.preventDefault();
+            const pName = document.getElementById('statPlayerSelect').value;
+            const addedRuns = parseInt(document.getElementById('statRuns').value) || 0;
+            const addedWickets = parseInt(document.getElementById('statWickets').value) || 0;
+
+            const player = players.find(p => p.name === pName);
+            if (player) {
+                player.runs += addedRuns;
+                player.wickets += addedWickets;
+                localStorage.setItem('cricPlayersFINAL', JSON.stringify(players));
+                event.target.reset();
+                updateUI();
+                showToast(`Stats updated for ${pName}! (+${addedRuns}R, +${addedWickets}W)`, 'success');
+
+                indicateSync(true);
+                fetch(`https://sheetdb.io/api/v1/zhnsqbbs5tg0o/name/${encodeURIComponent(pName)}?sheet=Players`, {
+                    method: 'PATCH', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: { runs: player.runs, wickets: player.wickets } })
+                }).then(res => res.json()).then(() => indicateSync(false)).catch(err => indicateSync(false));
+            }
+        }
+
+        function shareStandings() {
+            const element = document.getElementById('standingsCard');
+            const originalBg = element.style.background;
+            element.style.background = '#0f172a';
+            html2canvas(element).then(canvas => {
+                element.style.background = originalBg;
+                let link = document.createElement('a');
+                link.download = 'League_Standings.png';
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+                showToast("Standings Graphic Exported!");
+            });
+        }
+
+        function generatePlayoffs() {
+            recalculatePoints();
+            if (leaderboard.length < 4) return showToast("Need top 4 teams for playoffs.", "error");
+            
+            playoffData.active = true;
+            playoffData.sf1 = [leaderboard[0].name, leaderboard[3].name];
+            playoffData.sf2 = [leaderboard[1].name, leaderboard[2].name];
+            playoffData.finalists = [];
+            localStorage.setItem('cricPlayoffsFINAL', JSON.stringify(playoffData));
+            updateUI();
+            showToast("Playoff bracket locked in!");
+        }
+
+        function updateFinals() {
+            const w1 = document.getElementById('sf1-winner').value;
+            const w2 = document.getElementById('sf2-winner').value;
+            if (w1 && w2) {
+                playoffData.finalists = [w1, w2];
+                localStorage.setItem('cricPlayoffsFINAL', JSON.stringify(playoffData));
+                updateUI();
+            }
+        }
+
+        function declareChampion() {
+            const champ = document.getElementById('final-winner').value;
+            if (champ) {
+                document.body.style.background = "linear-gradient(45deg, #f59e0b, #d97706)";
+                setTimeout(() => { document.body.style.background = "linear-gradient(135deg, rgba(2, 6, 23, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%), url('https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80') center center / cover no-repeat"; }, 3000);
+                alert(`🏆 🎇 CONGRATULATIONS TO ${champ.toUpperCase()} - LEAGUE CHAMPIONS! 🎇 🏆`); 
+            }
+        }
+
+        function renderTeamProfile() {
+            const tName = document.getElementById('searchTeamSelect').value;
+            const box = document.getElementById('teamProfileBox');
+            if(!tName) { box.style.display = 'none'; return; }
+            
+            recalculatePoints(); 
+            const tStats = leaderboard.find(t => t.name === tName);
+            const tRoster = players.filter(p => p.team === tName);
+
+            if(tStats) {
+                document.getElementById('profileTeamName').innerText = tStats.name;
+                document.getElementById('profileTeamM').innerText = tStats.played;
+                document.getElementById('profileTeamW').innerText = tStats.won;
+                document.getElementById('profileTeamL').innerText = tStats.lost;
+                document.getElementById('profileTeamPts').innerText = tStats.points;
+
+                let rosterHTML = '';
+                if(tRoster.length === 0) {
+                    rosterHTML = '<span style="color:#64748b; font-size:0.9rem;">No players signed.</span>';
+                } else {
+                    tRoster.forEach(p => {
+                        let roleColor = p.role === 'Batsman' ? '#3b82f6' : p.role === 'Bowler' ? '#ef4444' : p.role === 'All-Rounder' ? '#f59e0b' : '#8b5cf6';
+                        rosterHTML += `<div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.05); padding: 10px 0;">
+                            <span style="font-weight:500;">${p.name}</span> <span class="role-badge" style="background:${roleColor};">${p.role || 'Player'}</span>
+                        </div>`;
+                    });
+                }
+                document.getElementById('profileTeamRoster').innerHTML = rosterHTML;
+                
+                const ctx = document.getElementById('teamPieChart').getContext('2d');
+                if (teamChartInstance) teamChartInstance.destroy(); 
+                
+                if (tStats.played > 0) {
+                    teamChartInstance = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: { labels: ['Wins', 'Losses'], datasets: [{ data: [tStats.won, tStats.lost], backgroundColor: ['#3b82f6', '#ef4444'], borderColor: '#0f172a', borderWidth: 4 }] },
+                        options: { cutout: '70%', plugins: { legend: { labels: { color: '#f8fafc', font: {family: 'Outfit'} }, position: 'bottom' } }, animation: { animateScale: true, animateRotate: true, duration: 1500, easing: 'easeOutBounce' } }
+                    });
+                }
+                box.style.display = 'block';
+            }
+        }
+
+        function renderPlayerProfile() {
+            const pName = document.getElementById('searchPlayerSelect').value;
+            const box = document.getElementById('playerProfileBox');
+            if(!pName) { box.style.display = 'none'; return; }
+
+            const pStats = players.find(p => p.name === pName);
+            if(pStats) {
+                document.getElementById('profilePlayerName').innerText = pStats.name;
+                document.getElementById('profilePlayerTeam').innerText = pStats.team;
+                document.getElementById('profilePlayerRole').innerText = pStats.role || 'Player';
+                document.getElementById('profilePlayerRuns').innerText = pStats.runs;
+                document.getElementById('profilePlayerWickets').innerText = pStats.wickets;
+
+                const ctx = document.getElementById('playerBarChart').getContext('2d');
+                if (playerChartInstance) playerChartInstance.destroy();
+                
+                playerChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: { labels: ['Career Runs', 'Wickets (x10)'], datasets: [{ data: [pStats.runs, pStats.wickets * 10], backgroundColor: ['#f59e0b', '#8b5cf6'], borderRadius: 10 }] },
+                    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } }, x: { grid: { display: false }, ticks: { color: '#94a3b8', font: {family: 'Outfit', size: 12} } } }, animation: { duration: 1500, easing: 'easeOutElastic' } }
+                });
+                box.style.display = 'block';
+            }
+        }
+
+        function updateUI() {
+            recalculatePoints();
+
+            const videoWrapper = document.getElementById('videoWrapper');
+            if (videoWrapper) {
+                if (liveStreamId) {
+                    videoWrapper.innerHTML = `<div class="video-container"><iframe src="https://www.youtube.com/embed/${liveStreamId}?autoplay=1&mute=1" frameborder="0" allowfullscreen></iframe></div>`;
+                } else {
+                    videoWrapper.innerHTML = `<div style="text-align:center; padding: 60px 0; background: rgba(0,0,0,0.4); border-radius: 16px;">
+                        <span style="font-size: 3rem; opacity: 0.5;">📡</span>
+                        <p style="color:#64748b; font-size: 1.1rem; font-weight: 500; margin-top: 15px;">Broadcast currently offline.</p></div>`;
+                }
+            }
+
+            document.getElementById('stat-teams').innerText = teams.length;
+            document.getElementById('stat-players').innerText = players.length;
+
+            const manageSelect = document.getElementById('manageTeamSelect');
+            if (manageSelect) {
+                const currentSelection = manageSelect.value; 
+                let opts = '<option value="">Select Franchise...</option>';
+                teams.forEach(t => opts += `<option value="${t}">${t}</option>`);
+                manageSelect.innerHTML = opts;
+                if(currentSelection && teams.includes(currentSelection)) manageSelect.value = currentSelection;
+                showPlayerForm(); 
+            }
+
+            const searchTeamSelect = document.getElementById('searchTeamSelect');
+            if(searchTeamSelect) {
+                let currentT = searchTeamSelect.value;
+                let opts = '<option value="">Select Franchise...</option>';
+                teams.forEach(t => opts += `<option value="${t}">${t}</option>`);
+                searchTeamSelect.innerHTML = opts;
+                if(currentT && teams.includes(currentT)) { searchTeamSelect.value = currentT; renderTeamProfile(); }
+            }
+
+            let statOpts = '<option value="">Select Player...</option>';
+            players.forEach(p => statOpts += `<option value="${p.name}">${p.name} (${p.team})</option>`);
+            if(document.getElementById('statPlayerSelect')) document.getElementById('statPlayerSelect').innerHTML = statOpts;
+            
+            const searchPlayerSelect = document.getElementById('searchPlayerSelect');
+            if(searchPlayerSelect) {
+                let currentP = searchPlayerSelect.value;
+                let sOpts = '<option value="">Select Player...</option>';
+                players.forEach(p => sOpts += `<option value="${p.name}">${p.name} (${p.team})</option>`);
+                searchPlayerSelect.innerHTML = sOpts;
+                if(currentP && players.find(p=>p.name===currentP)) { searchPlayerSelect.value = currentP; renderPlayerProfile(); }
+            }
+
+            const rosterListDiv = document.getElementById('rosterList');
+            if(rosterListDiv) {
+                let fullHTML = '';
+                if (teams.length === 0) {
+                    fullHTML = '<p style="color:#64748b; font-size:1.1rem;">No franchises registered in database.</p>';
+                } else {
+                    teams.forEach((team) => {
+                        const teamPlayers = players.filter(p => p.team === team);
+                        let squadHTML = `<div class="squad-card">
+                            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom:15px; margin-bottom: 15px;">
+                                <h3 style="margin: 0; color: #f8fafc; font-size:1.3rem;">${team} <span style="color:#64748b; font-size:0.9rem;">(${teamPlayers.length})</span></h3>
+                                <button onclick="deleteTeam('${team}')" class="btn-delete" title="Dissolve Franchise">🗑️</button>
+                            </div>`;
+                            
+                        if (teamPlayers.length === 0) {
+                            squadHTML += `<p style="color: #64748b; font-size: 0.95rem; text-align:center; padding: 20px 0;">Roster empty.</p>`;
+                        } else {
+                            teamPlayers.forEach(p => {
+                                let roleColor = p.role === 'Batsman' ? '#3b82f6' : p.role === 'Bowler' ? '#ef4444' : p.role === 'All-Rounder' ? '#f59e0b' : '#8b5cf6';
+                                squadHTML += `
+                                    <div class="player-row">
+                                        <span style="font-weight: 600; font-size:1.05rem;">${p.name}</span>
+                                        <div style="display: flex; align-items: center; gap: 12px;">
+                                            <span class="role-badge" style="background: ${roleColor};">${p.role || 'Player'}</span>
+                                            <button onclick="deletePlayer('${p.name}')" class="btn-delete" style="padding: 4px 8px; font-size: 0.8rem;" title="Revoke Contract">❌</button>
+                                        </div>
+                                    </div>`;
+                            });
+                        }
+                        squadHTML += `</div>`;
+                        fullHTML += squadHTML;
+                    });
+                }
+                rosterListDiv.innerHTML = fullHTML;
+            }
+
+            const fList = document.getElementById('fixtureList');
+            if(fList) {
+                let fHTML = '';
+                if(fixtures.length === 0) {
+                    fHTML = '<p style="color:#64748b; font-size:1.1rem; text-align:center;">No matches scheduled.</p>';
+                }
+                fixtures.forEach((m) => {
+                    fHTML += `
+                        <div class="fixture-row">
+                            <div class="match-teams" style="font-size: 1.2rem; font-weight: 700;">${m.t1} <span style="color:#64748b; font-size:0.9rem; margin:0 15px;">VS</span> ${m.t2}</div>
+                            <div class="match-control">
+                                <select onchange="updateMatch(${m.id}, this.value)" style="margin:0; width: 100%; padding: 10px 15px; background: rgba(15,23,42,0.9); border-radius: 10px;">
+                                    <option value="pending" ${m.status==='pending'?'selected':''}>Match Pending</option>
+                                    <option value="t1_won" ${m.status==='t1_won'?'selected':''}>🏆 ${m.t1} Won</option>
+                                    <option value="t2_won" ${m.status==='t2_won'?'selected':''}>🏆 ${m.t2} Won</option>
+                                </select>
+                            </div>
+                        </div>`;
+                });
+                fList.innerHTML = fHTML;
+            }
+
+            const tbody = document.getElementById('pointsTableBody');
+            if(tbody) {
+                let pHTML = '';
+                leaderboard.forEach((t, i) => {
+                    let rankClass = i === 0 && t.played > 0 ? 'rank-1' : '';
+                    pHTML += `
+                        <tr class="${rankClass}">
+                            <td style="font-weight:800;">${i + 1}</td>
+                            <td style="font-weight: 700; color: #fff; font-size:1.15rem;">${t.name}</td>
+                            <td>${t.played}</td> <td>${t.won}</td> <td>${t.lost}</td>
+                            <td style="color: #3b82f6; font-weight: 900; font-size: 1.3rem;">${t.points}</td>
+                        </tr>`;
+                });
+                tbody.innerHTML = pHTML;
+            }
+
+            let sortedBatsmen = [...players].sort((a,b) => b.runs - a.runs).slice(0, 5);
+            let sortedBowlers = [...players].sort((a,b) => b.wickets - a.wickets).slice(0, 5);
+            
+            if(document.getElementById('topBatsmen')) {
+                document.getElementById('topBatsmen').innerHTML = sortedBatsmen.map((p, i) => 
+                    `<div style="display:flex; justify-content:space-between; padding:18px 0; border-bottom:1px dashed rgba(255,255,255,0.1); transition: all 0.3s; cursor:default;" onmouseover="this.style.transform='translateX(8px)'; this.style.background='rgba(255,255,255,0.03)';" onmouseout="this.style.transform='translateX(0)'; this.style.background='transparent';">
+                        <span><span style="color:#64748b; margin-right:15px; font-weight:800;">#${i+1}</span> <span style="font-weight:700; font-size:1.1rem; color:#fff;">${p.name}</span> <small style="color:#94a3b8; display:block; margin-left:35px;">${p.team}</small></span>
+                        <span class="cap-orange" style="font-size:1.4rem;">${p.runs} <span style="font-size:0.8rem; color:#94a3b8; font-weight:500;">RUNS</span></span>
+                    </div>`).join('');
+                document.getElementById('topBowlers').innerHTML = sortedBowlers.map((p, i) => 
+                    `<div style="display:flex; justify-content:space-between; padding:18px 0; border-bottom:1px dashed rgba(255,255,255,0.1); transition: all 0.3s; cursor:default;" onmouseover="this.style.transform='translateX(8px)'; this.style.background='rgba(255,255,255,0.03)';" onmouseout="this.style.transform='translateX(0)'; this.style.background='transparent';">
+                        <span><span style="color:#64748b; margin-right:15px; font-weight:800;">#${i+1}</span> <span style="font-weight:700; font-size:1.1rem; color:#fff;">${p.name}</span> <small style="color:#94a3b8; display:block; margin-left:35px;">${p.team}</small></span>
+                        <span class="cap-purple" style="font-size:1.4rem;">${p.wickets} <span style="font-size:0.8rem; color:#94a3b8; font-weight:500;">WKT</span></span>
+                    </div>`).join('');
+            }
+
+            if(playoffData.active && document.getElementById('bracketArea')) {
+                document.getElementById('bracketArea').style.display = 'block';
+                document.getElementById('sf1-teams').innerText = `${playoffData.sf1[0]} vs ${playoffData.sf1[1]}`;
+                document.getElementById('sf1-winner').innerHTML = `<option value="">Select Winner</option><option value="${playoffData.sf1[0]}">${playoffData.sf1[0]}</option><option value="${playoffData.sf1[1]}">${playoffData.sf1[1]}</option>`;
+                document.getElementById('sf2-teams').innerText = `${playoffData.sf2[0]} vs ${playoffData.sf2[1]}`;
+                document.getElementById('sf2-winner').innerHTML = `<option value="">Select Winner</option><option value="${playoffData.sf2[0]}">${playoffData.sf2[0]}</option><option value="${playoffData.sf2[1]}">${playoffData.sf2[1]}</option>`;
+
+                if(playoffData.finalists.length === 2) {
+                    document.getElementById('final-teams').innerText = `${playoffData.finalists[0]} vs ${playoffData.finalists[1]}`;
+                    document.getElementById('final-winner').innerHTML = `<option value="">CROWN CHAMPION</option><option value="${playoffData.finalists[0]}">${playoffData.finalists[0]}</option><option value="${playoffData.finalists[1]}">${playoffData.finalists[1]}</option>`;
+                }
+            }
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
